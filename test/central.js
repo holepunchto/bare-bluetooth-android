@@ -366,7 +366,7 @@ test('scan with a malformed service UUID throws', { skip: isCI }, (t) => {
   const central = new Central()
   t.teardown(() => central.destroy())
 
-  t.exception(() => central.startScan(['not-a-uuid']), /uuid must be a 128-bit UUID string/)
+  t.exception.all(() => central.startScan(['not-a-uuid']), /uuid must be a 128-bit UUID string/)
 })
 
 test('a malformed service UUID leaves the central usable', { skip: isCI }, (t) => {
@@ -378,7 +378,10 @@ test('a malformed service UUID leaves the central usable', { skip: isCI }, (t) =
   } catch {}
 
   // exception cleared
-  t.exception(() => central.startScan(['still-not-a-uuid']), /uuid must be a 128-bit UUID string/)
+  t.exception.all(
+    () => central.startScan(['still-not-a-uuid']),
+    /uuid must be a 128-bit UUID string/
+  )
 })
 
 test('methods throw after destroy', { skip: isCI }, (t) => {

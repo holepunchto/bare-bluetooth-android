@@ -216,7 +216,7 @@ test('add service with a malformed service UUID throws', { skip: isCI }, async (
 
   const characteristic = new Characteristic(CHAR_UUID, { read: true })
 
-  t.exception(
+  t.exception.all(
     () => new Service('not-a-uuid', [characteristic]),
     /uuid must be a 128-bit UUID string/
   )
@@ -230,7 +230,7 @@ test('add service with a malformed characteristic UUID throws', { skip: isCI }, 
 
   server.open()
 
-  t.exception(
+  t.exception.all(
     () => new Characteristic('not-a-uuid', { read: true }),
     /uuid must be a 128-bit UUID string/
   )
@@ -244,7 +244,7 @@ test('advertising with a malformed service UUID throws', { skip: isCI }, async (
 
   server.open()
 
-  t.exception(
+  t.exception.all(
     () => server.startAdvertising({ serviceUUIDs: ['not-a-uuid'] }),
     /uuid must be a 128-bit UUID string/
   )
