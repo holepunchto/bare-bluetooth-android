@@ -2,8 +2,10 @@
 #include <bare.h>
 #include <jni.h>
 #include <jnitl.h>
+#include <jnitl/std.h>
 #include <js.h>
 #include <jstl.h>
+#include <jstl/std.h>
 #include <utf.h>
 
 #include <stdlib.h>
@@ -1129,7 +1131,10 @@ bare_bluetooth_android_central__on_discover(
   js_handle_t name;
 
   if (!event->name.empty()) {
-    name = js_handle_t(js_marshall_untyped_value(env, event->name));
+    js_value_t *value;
+    err = js__marshall_untyped_values<js_type_options_t{}>(env, &value, event->name);
+    assert(err == 0);
+    name = js_handle_t(value);
   } else {
     js_value_t *null;
     err = js_get_null(env, &null);
@@ -1159,10 +1164,10 @@ bare_bluetooth_android_central__on_discover(
 
       for (const auto &entry : event->scan_record.service_data) {
         js_typedarray_t<> view;
-        err = js_create_typedarray(env, entry.data, view);
+        err = js_create_typedarray(env, entry.data.data(), entry.data.size(), view);
         assert(err == 0);
 
-        err = js_set_property(env, object, entry.uuid, view);
+        err = js_set_property(env, object, entry.uuid.c_str(), view);
         assert(err == 0);
       }
 
@@ -1269,7 +1274,8 @@ bare_bluetooth_android_central__on_disconnect(
   js_value_t *error;
 
   if (!event->error.empty()) {
-    error = js_marshall_untyped_value(env, event->error);
+    err = js__marshall_untyped_values<js_type_options_t{}>(env, &error, event->error);
+    assert(err == 0);
   } else {
     err = js_get_null(env, &error);
     assert(err == 0);
@@ -1974,7 +1980,8 @@ bare_bluetooth_android_peripheral__on_services_discover(
   js_value_t *error;
 
   if (!event->error.empty()) {
-    error = js_marshall_untyped_value(env, event->error);
+    err = js__marshall_untyped_values<js_type_options_t{}>(env, &error, event->error);
+    assert(err == 0);
   } else {
     err = js_get_null(env, &error);
     assert(err == 0);
@@ -2034,7 +2041,8 @@ bare_bluetooth_android_peripheral__on_characteristics_discover(
   js_value_t *error;
 
   if (!event->error.empty()) {
-    error = js_marshall_untyped_value(env, event->error);
+    err = js__marshall_untyped_values<js_type_options_t{}>(env, &error, event->error);
+    assert(err == 0);
   } else {
     err = js_get_null(env, &error);
     assert(err == 0);
@@ -2120,7 +2128,7 @@ bare_bluetooth_android_peripheral__on_read(
 
   if (!event->data.empty()) {
     js_typedarray_t<> view;
-    err = js_create_typedarray(env, event->data, view);
+    err = js_create_typedarray(env, event->data.data(), event->data.size(), view);
     assert(err == 0);
 
     data_value = static_cast<js_value_t *>(view);
@@ -2132,7 +2140,8 @@ bare_bluetooth_android_peripheral__on_read(
   js_value_t *error;
 
   if (!event->error.empty()) {
-    error = js_marshall_untyped_value(env, event->error);
+    err = js__marshall_untyped_values<js_type_options_t{}>(env, &error, event->error);
+    assert(err == 0);
   } else {
     err = js_get_null(env, &error);
     assert(err == 0);
@@ -2191,7 +2200,8 @@ bare_bluetooth_android_peripheral__on_write(
   js_value_t *error;
 
   if (!event->error.empty()) {
-    error = js_marshall_untyped_value(env, event->error);
+    err = js__marshall_untyped_values<js_type_options_t{}>(env, &error, event->error);
+    assert(err == 0);
   } else {
     err = js_get_null(env, &error);
     assert(err == 0);
@@ -2237,7 +2247,7 @@ bare_bluetooth_android_peripheral__on_notify(
 
   if (!event->data.empty()) {
     js_typedarray_t<> view;
-    err = js_create_typedarray(env, event->data, view);
+    err = js_create_typedarray(env, event->data.data(), event->data.size(), view);
     assert(err == 0);
 
     data_value = static_cast<js_value_t *>(view);
@@ -2249,7 +2259,8 @@ bare_bluetooth_android_peripheral__on_notify(
   js_value_t *error;
 
   if (!event->error.empty()) {
-    error = js_marshall_untyped_value(env, event->error);
+    err = js__marshall_untyped_values<js_type_options_t{}>(env, &error, event->error);
+    assert(err == 0);
   } else {
     err = js_get_null(env, &error);
     assert(err == 0);
@@ -2308,7 +2319,8 @@ bare_bluetooth_android_peripheral__on_notify_state(
   js_value_t *error;
 
   if (!event->error.empty()) {
-    error = js_marshall_untyped_value(env, event->error);
+    err = js__marshall_untyped_values<js_type_options_t{}>(env, &error, event->error);
+    assert(err == 0);
   } else {
     err = js_get_null(env, &error);
     assert(err == 0);
@@ -2364,7 +2376,10 @@ bare_bluetooth_android_peripheral_emit_channel_open(
   js_handle_t error_arg;
 
   if (!error.empty()) {
-    error_arg = js_handle_t(js_marshall_untyped_value(env, error));
+    js_value_t *value;
+    err = js__marshall_untyped_values<js_type_options_t{}>(env, &value, error);
+    assert(err == 0);
+    error_arg = js_handle_t(value);
   } else {
     js_value_t *null;
     err = js_get_null(env, &null);
@@ -2407,7 +2422,8 @@ bare_bluetooth_android_peripheral__on_mtu_changed(
   js_value_t *error;
 
   if (!event->error.empty()) {
-    error = js_marshall_untyped_value(env, event->error);
+    err = js__marshall_untyped_values<js_type_options_t{}>(env, &error, event->error);
+    assert(err == 0);
   } else {
     err = js_get_null(env, &error);
     assert(err == 0);
@@ -3379,7 +3395,8 @@ bare_bluetooth_android_server__on_add_service(
   js_value_t *error;
 
   if (!event->error.empty()) {
-    error = js_marshall_untyped_value(env, event->error);
+    err = js__marshall_untyped_values<js_type_options_t{}>(env, &error, event->error);
+    assert(err == 0);
   } else {
     err = js_get_null(env, &error);
     assert(err == 0);
@@ -3490,7 +3507,7 @@ bare_bluetooth_android_server__on_write_request(
 
   if (!event->data.empty()) {
     js_typedarray_t<> view;
-    err = js_create_typedarray(env, event->data, view);
+    err = js_create_typedarray(env, event->data.data(), event->data.size(), view);
     assert(err == 0);
 
     data_value = static_cast<js_value_t *>(view);
@@ -3686,7 +3703,8 @@ bare_bluetooth_android_server__on_channel_publish(
   js_value_t *error;
 
   if (!event->error.empty()) {
-    error = js_marshall_untyped_value(env, event->error);
+    err = js__marshall_untyped_values<js_type_options_t{}>(env, &error, event->error);
+    assert(err == 0);
   } else {
     err = js_get_null(env, &error);
     assert(err == 0);
@@ -3773,7 +3791,8 @@ bare_bluetooth_android_server__on_channel_open(
   js_value_t *error;
 
   if (!event->error.empty()) {
-    error = js_marshall_untyped_value(env, event->error);
+    err = js__marshall_untyped_values<js_type_options_t{}>(env, &error, event->error);
+    assert(err == 0);
   } else {
     err = js_get_null(env, &error);
     assert(err == 0);
