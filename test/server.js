@@ -32,6 +32,36 @@ test('server tracks state property', { skip: isCI }, async (t) => {
   t.is(server.state, state, 'state property matches emitted state')
 })
 
+test('methods throw after destroy', { skip: isCI }, (t) => {
+  const server = new Server()
+
+  server.destroy()
+
+  t.exception(() => server.open(), /DESTROYED: Server is destroyed/)
+  t.exception(() => server.stopAdvertising(), /DESTROYED/)
+  t.exception(() => server.publishChannel(), /DESTROYED/)
+  t.exception(() => server.unpublishChannel(0x1001), /DESTROYED/)
+  t.execution(() => server.destroy())
+})
+
+test('argument checks run before the destroyed guard', { skip: isCI }, (t) => {
+  const server = new Server()
+
+  t.exception.all(
+    () => server.startAdvertising({ serviceUUIDs: 'nope' }),
+    /serviceUUIDs must be an array/
+  )
+  t.exception.all(
+    () => server.startAdvertising({ serviceUUIDs: ['not-a-uuid'] }),
+    /uuid must be a 128-bit/
+  )
+  t.exception.all(() => server.publishChannel('nope'), /opts must be an object/)
+  t.exception.all(() => server.publishChannel({ encrypted: 1 }), /encrypted must be a boolean/)
+  t.exception.all(() => server.unpublishChannel('nope'), /psm must be an integer/)
+
+  server.destroy()
+})
+
 test('server exports state constants', (t) => {
   t.is(Server.STATE_OFF, 10)
   t.is(Server.STATE_TURNING_ON, 11)
@@ -185,9 +215,11 @@ test('add service with a malformed service UUID throws', { skip: isCI }, async (
   server.open()
 
   const characteristic = new Characteristic(CHAR_UUID, { read: true })
-  const service = new Service('not-a-uuid', [characteristic])
 
-  t.exception(() => server.addService(service), /IllegalArgumentException/)
+  t.exception(
+    () => new Service('not-a-uuid', [characteristic]),
+    /uuid must be a 128-bit UUID string/
+  )
 })
 
 test('add service with a malformed characteristic UUID throws', { skip: isCI }, async (t) => {
@@ -198,10 +230,10 @@ test('add service with a malformed characteristic UUID throws', { skip: isCI }, 
 
   server.open()
 
-  const characteristic = new Characteristic('not-a-uuid', { read: true })
-  const service = new Service(SERVICE_UUID, [characteristic])
-
-  t.exception(() => server.addService(service), /IllegalArgumentException/)
+  t.exception(
+    () => new Characteristic('not-a-uuid', { read: true }),
+    /uuid must be a 128-bit UUID string/
+  )
 })
 
 test('advertising with a malformed service UUID throws', { skip: isCI }, async (t) => {
@@ -214,7 +246,7 @@ test('advertising with a malformed service UUID throws', { skip: isCI }, async (
 
   t.exception(
     () => server.startAdvertising({ serviceUUIDs: ['not-a-uuid'] }),
-    /IllegalArgumentException/
+    /uuid must be a 128-bit UUID string/
   )
 })
 
