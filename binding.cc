@@ -2,8 +2,10 @@
 #include <bare.h>
 #include <jni.h>
 #include <jnitl.h>
+#include <jnitl/std.h>
 #include <js.h>
 #include <jstl.h>
+#include <jstl/std.h>
 #include <utf.h>
 
 #include <stdlib.h>
@@ -397,7 +399,7 @@ struct bare_bluetooth_android_peripheral_t {
   js_threadsafe_function_t *tsfn_notify;
   js_threadsafe_function_t *tsfn_notify_state;
   js_threadsafe_function_t *tsfn_mtu_changed;
-  js_persistent_t<js_function_t<void, js_receiver_t, js_handle_t, js_handle_t, uint32_t>> on_channel_open;
+  js_persistent_t<js_function_t<void, js_receiver_t, std::optional<js_external_t<bare_bluetooth_android_socket_handle_t>>, std::optional<js_string_t>, uint32_t>> on_channel_open;
 
   java_global_ref_t<j_bluetooth_gatt_t> gatt;
   java_global_ref_t<j_bluetooth_device_t> device;
@@ -1102,7 +1104,7 @@ bare_bluetooth_android_central__on_state_change(
 static void
 bare_bluetooth_android_central__on_discover(
   js_env_t *env,
-  js_function_t<void, js_receiver_t, std::string, js_handle_t, int32_t, js_handle_t> function,
+  js_function_t<void, js_receiver_t, std::string, std::optional<js_string_t>, int32_t, std::optional<js_object_t>> function,
   bare_bluetooth_android_central_t *context,
   bare_bluetooth_android_central_discover_t *data
 ) {
@@ -1126,47 +1128,35 @@ bare_bluetooth_android_central__on_discover(
   err = js_get_reference_value(env, central->ctx, &receiver);
   assert(err == 0);
 
-  js_handle_t name;
+  std::optional<js_string_t> name;
 
   if (!event->name.empty()) {
-    name = js_handle_t(js_marshall_untyped_value(env, event->name));
-  } else {
-    js_value_t *null;
-    err = js_get_null(env, &null);
+    js_string_t string;
+    err = js_create_string(env, event->name.c_str(), string);
     assert(err == 0);
-    name = js_handle_t(null);
+    name = string;
   }
 
-  js_handle_t scan_record;
+  std::optional<js_object_t> scan_record;
 
-  if (!event->scan_record.present) {
-    js_value_t *null;
-    err = js_get_null(env, &null);
-    assert(err == 0);
-    scan_record = js_handle_t(null);
-  } else {
-    js_handle_t service_data;
+  if (event->scan_record.present) {
+    std::optional<js_object_t> service_data;
 
-    if (event->scan_record.service_data.empty()) {
-      js_object_t null;
-      err = js_get_null(env, null);
-      assert(err == 0);
-      service_data = js_handle_t(null);
-    } else {
+    if (!event->scan_record.service_data.empty()) {
       js_object_t object;
       err = js_create_object(env, object);
       assert(err == 0);
 
       for (const auto &entry : event->scan_record.service_data) {
         js_typedarray_t<> view;
-        err = js_create_typedarray(env, entry.data, view);
+        err = js_create_typedarray(env, entry.data.data(), entry.data.size(), view);
         assert(err == 0);
 
-        err = js_set_property(env, object, entry.uuid, view);
+        err = js_set_property(env, object, entry.uuid.c_str(), view);
         assert(err == 0);
       }
 
-      service_data = js_handle_t(object);
+      service_data = object;
     }
 
     js_object_t record;
@@ -1179,10 +1169,10 @@ bare_bluetooth_android_central__on_discover(
     err = js_set_property(env, record, "serviceUUIDs", event->scan_record.service_uuids);
     assert(err == 0);
 
-    scan_record = js_handle_t(record);
+    scan_record = record;
   }
 
-  js_function_t<void, js_receiver_t, std::string, js_handle_t, int32_t, js_handle_t> callback(function);
+  js_function_t<void, js_receiver_t, std::string, std::optional<js_string_t>, int32_t, std::optional<js_object_t>> callback(function);
 
   err = js_call_function(
     env,
@@ -1242,7 +1232,7 @@ bare_bluetooth_android_central__on_connect(
 static void
 bare_bluetooth_android_central__on_disconnect(
   js_env_t *env,
-  js_function_t<void, js_receiver_t, std::string, js_handle_t> function,
+  js_function_t<void, js_receiver_t, std::string, std::optional<js_string_t>> function,
   bare_bluetooth_android_central_t *context,
   bare_bluetooth_android_central_disconnect_t *data
 ) {
@@ -1266,16 +1256,16 @@ bare_bluetooth_android_central__on_disconnect(
   err = js_get_reference_value(env, central->ctx, &receiver);
   assert(err == 0);
 
-  js_value_t *error;
+  std::optional<js_string_t> error;
 
   if (!event->error.empty()) {
-    error = js_marshall_untyped_value(env, event->error);
-  } else {
-    err = js_get_null(env, &error);
+    js_string_t string;
+    err = js_create_string(env, event->error.c_str(), string);
     assert(err == 0);
+    error = string;
   }
 
-  err = js_call_function(env, function, js_receiver_t(receiver), event->address, js_handle_t(error));
+  err = js_call_function(env, function, js_receiver_t(receiver), event->address, error);
   assert(err == 0);
 
   delete event;
@@ -1398,9 +1388,9 @@ bare_bluetooth_android_central_init(
   js_env_t *env,
   js_object_t ctx,
   js_function_t<void, js_receiver_t, int32_t> on_state_change,
-  js_function_t<void, js_receiver_t, std::string, js_handle_t, int32_t, js_handle_t> on_discover,
+  js_function_t<void, js_receiver_t, std::string, std::optional<js_string_t>, int32_t, std::optional<js_object_t>> on_discover,
   js_function_t<void, js_receiver_t, std::string> on_connect,
-  js_function_t<void, js_receiver_t, std::string, js_handle_t> on_disconnect,
+  js_function_t<void, js_receiver_t, std::string, std::optional<js_string_t>> on_disconnect,
   js_function_t<void, js_receiver_t, std::string, std::string> on_connect_fail,
   js_function_t<void, js_receiver_t, int32_t> on_scan_fail
 ) {
@@ -1914,7 +1904,7 @@ bare_bluetooth_android_on_connection_state_change(
 static void
 bare_bluetooth_android_peripheral__on_services_discover(
   js_env_t *env,
-  js_function_t<void, js_receiver_t, uint32_t, js_handle_t> function,
+  js_function_t<void, js_receiver_t, uint32_t, std::optional<js_string_t>> function,
   bare_bluetooth_android_peripheral_t *context,
   bare_bluetooth_android_peripheral_services_discover_t *data
 ) {
@@ -1971,16 +1961,16 @@ bare_bluetooth_android_peripheral__on_services_discover(
     event->count = static_cast<uint32_t>(service_count);
   }
 
-  js_value_t *error;
+  std::optional<js_string_t> error;
 
   if (!event->error.empty()) {
-    error = js_marshall_untyped_value(env, event->error);
-  } else {
-    err = js_get_null(env, &error);
+    js_string_t string;
+    err = js_create_string(env, event->error.c_str(), string);
     assert(err == 0);
+    error = string;
   }
 
-  err = js_call_function(env, function, js_receiver_t(receiver), event->count, js_handle_t(error));
+  err = js_call_function(env, function, js_receiver_t(receiver), event->count, error);
   assert(err == 0);
 
   delete event;
@@ -1992,7 +1982,7 @@ bare_bluetooth_android_peripheral__on_services_discover(
 static void
 bare_bluetooth_android_peripheral__on_characteristics_discover(
   js_env_t *env,
-  js_function_t<void, js_receiver_t, js_handle_t, uint32_t, js_handle_t> function,
+  js_function_t<void, js_receiver_t, std::optional<js_external_t<bare_bluetooth_android_service_handle_t>>, uint32_t, std::optional<js_string_t>> function,
   bare_bluetooth_android_peripheral_t *context,
   bare_bluetooth_android_peripheral_characteristics_discover_t *data
 ) {
@@ -2014,7 +2004,7 @@ bare_bluetooth_android_peripheral__on_characteristics_discover(
   err = js_get_reference_value(env, peripheral->ctx, &receiver);
   assert(err == 0);
 
-  js_value_t *service_value;
+  std::optional<js_external_t<bare_bluetooth_android_service_handle_t>> service_value;
 
   if (event->service_index >= 0 && static_cast<size_t>(event->service_index) < peripheral->services.size()) {
     auto jenv = bare_bluetooth_android_jvm().get_env().value();
@@ -2025,22 +2015,19 @@ bare_bluetooth_android_peripheral__on_characteristics_discover(
     js_external_t<bare_bluetooth_android_service_handle_t> ext;
     err = js_create_external<bare_bluetooth_android__on_release<bare_bluetooth_android_service_handle_t>>(env, service, ext);
     assert(err == 0);
-    service_value = static_cast<js_value_t *>(ext);
-  } else {
-    err = js_get_null(env, &service_value);
-    assert(err == 0);
+    service_value = ext;
   }
 
-  js_value_t *error;
+  std::optional<js_string_t> error;
 
   if (!event->error.empty()) {
-    error = js_marshall_untyped_value(env, event->error);
-  } else {
-    err = js_get_null(env, &error);
+    js_string_t string;
+    err = js_create_string(env, event->error.c_str(), string);
     assert(err == 0);
+    error = string;
   }
 
-  err = js_call_function(env, function, js_receiver_t(receiver), js_handle_t(service_value), event->count, js_handle_t(error));
+  err = js_call_function(env, function, js_receiver_t(receiver), service_value, event->count, error);
   assert(err == 0);
 
   delete event;
@@ -2078,7 +2065,7 @@ bare_bluetooth_android_peripheral_find_characteristic_handle(
 static void
 bare_bluetooth_android_peripheral__on_read(
   js_env_t *env,
-  js_function_t<void, js_receiver_t, js_handle_t, std::string, js_handle_t, js_handle_t> function,
+  js_function_t<void, js_receiver_t, std::optional<js_external_t<bare_bluetooth_android_characteristic_handle_t>>, std::string, js_typedarray_t<>, std::optional<js_string_t>> function,
   bare_bluetooth_android_peripheral_t *context,
   bare_bluetooth_android_peripheral_read_t *data
 ) {
@@ -2103,42 +2090,31 @@ bare_bluetooth_android_peripheral__on_read(
   auto jenv = bare_bluetooth_android_jvm().get_env().value();
   auto *characteristic = bare_bluetooth_android_peripheral_find_characteristic_handle(jenv, peripheral, event->service_uuid, event->uuid, event->instance_id);
 
-  js_value_t *characteristic_value;
+  std::optional<js_external_t<bare_bluetooth_android_characteristic_handle_t>> characteristic_value;
 
   if (characteristic) {
     js_external_t<bare_bluetooth_android_characteristic_handle_t> ext;
     err = js_create_external<bare_bluetooth_android__on_release<bare_bluetooth_android_characteristic_handle_t>>(env, characteristic, ext);
     assert(err == 0);
-    characteristic_value = static_cast<js_value_t *>(ext);
+    characteristic_value = ext;
   } else {
-    err = js_get_null(env, &characteristic_value);
-    assert(err == 0);
     if (event->error.empty()) event->error = "Characteristic not found in cache";
   }
 
-  js_value_t *data_value;
+  js_typedarray_t<> data_value;
+  err = js_create_typedarray(env, event->data.data(), event->data.size(), data_value);
+  assert(err == 0);
 
-  if (!event->data.empty()) {
-    js_typedarray_t<> view;
-    err = js_create_typedarray(env, event->data, view);
-    assert(err == 0);
-
-    data_value = static_cast<js_value_t *>(view);
-  } else {
-    err = js_get_null(env, &data_value);
-    assert(err == 0);
-  }
-
-  js_value_t *error;
+  std::optional<js_string_t> error;
 
   if (!event->error.empty()) {
-    error = js_marshall_untyped_value(env, event->error);
-  } else {
-    err = js_get_null(env, &error);
+    js_string_t string;
+    err = js_create_string(env, event->error.c_str(), string);
     assert(err == 0);
+    error = string;
   }
 
-  err = js_call_function(env, function, js_receiver_t(receiver), js_handle_t(characteristic_value), event->uuid, js_handle_t(data_value), js_handle_t(error));
+  err = js_call_function(env, function, js_receiver_t(receiver), characteristic_value, event->uuid, data_value, error);
   assert(err == 0);
 
   delete event;
@@ -2150,7 +2126,7 @@ bare_bluetooth_android_peripheral__on_read(
 static void
 bare_bluetooth_android_peripheral__on_write(
   js_env_t *env,
-  js_function_t<void, js_receiver_t, js_handle_t, std::string, js_handle_t> function,
+  js_function_t<void, js_receiver_t, std::optional<js_external_t<bare_bluetooth_android_characteristic_handle_t>>, std::string, std::optional<js_string_t>> function,
   bare_bluetooth_android_peripheral_t *context,
   bare_bluetooth_android_peripheral_write_t *data
 ) {
@@ -2175,29 +2151,27 @@ bare_bluetooth_android_peripheral__on_write(
   auto jenv = bare_bluetooth_android_jvm().get_env().value();
   auto *characteristic = bare_bluetooth_android_peripheral_find_characteristic_handle(jenv, peripheral, event->service_uuid, event->uuid, event->instance_id);
 
-  js_value_t *characteristic_value;
+  std::optional<js_external_t<bare_bluetooth_android_characteristic_handle_t>> characteristic_value;
 
   if (characteristic) {
     js_external_t<bare_bluetooth_android_characteristic_handle_t> ext;
     err = js_create_external<bare_bluetooth_android__on_release<bare_bluetooth_android_characteristic_handle_t>>(env, characteristic, ext);
     assert(err == 0);
-    characteristic_value = static_cast<js_value_t *>(ext);
+    characteristic_value = ext;
   } else {
-    err = js_get_null(env, &characteristic_value);
-    assert(err == 0);
     if (event->error.empty()) event->error = "Characteristic not found in cache";
   }
 
-  js_value_t *error;
+  std::optional<js_string_t> error;
 
   if (!event->error.empty()) {
-    error = js_marshall_untyped_value(env, event->error);
-  } else {
-    err = js_get_null(env, &error);
+    js_string_t string;
+    err = js_create_string(env, event->error.c_str(), string);
     assert(err == 0);
+    error = string;
   }
 
-  err = js_call_function(env, function, js_receiver_t(receiver), js_handle_t(characteristic_value), event->uuid, js_handle_t(error));
+  err = js_call_function(env, function, js_receiver_t(receiver), characteristic_value, event->uuid, error);
   assert(err == 0);
 
   delete event;
@@ -2209,7 +2183,7 @@ bare_bluetooth_android_peripheral__on_write(
 static void
 bare_bluetooth_android_peripheral__on_notify(
   js_env_t *env,
-  js_function_t<void, js_receiver_t, std::string, js_handle_t, js_handle_t> function,
+  js_function_t<void, js_receiver_t, std::string, js_typedarray_t<>, std::optional<js_string_t>> function,
   bare_bluetooth_android_peripheral_t *context,
   bare_bluetooth_android_peripheral_notify_t *data
 ) {
@@ -2233,29 +2207,20 @@ bare_bluetooth_android_peripheral__on_notify(
 
   auto key = bare_bluetooth_android_create_characteristic_key(event->service_uuid, event->uuid, event->instance_id);
 
-  js_value_t *data_value;
+  js_typedarray_t<> data_value;
+  err = js_create_typedarray(env, event->data.data(), event->data.size(), data_value);
+  assert(err == 0);
 
-  if (!event->data.empty()) {
-    js_typedarray_t<> view;
-    err = js_create_typedarray(env, event->data, view);
-    assert(err == 0);
-
-    data_value = static_cast<js_value_t *>(view);
-  } else {
-    err = js_get_null(env, &data_value);
-    assert(err == 0);
-  }
-
-  js_value_t *error;
+  std::optional<js_string_t> error;
 
   if (!event->error.empty()) {
-    error = js_marshall_untyped_value(env, event->error);
-  } else {
-    err = js_get_null(env, &error);
+    js_string_t string;
+    err = js_create_string(env, event->error.c_str(), string);
     assert(err == 0);
+    error = string;
   }
 
-  err = js_call_function(env, function, js_receiver_t(receiver), key, js_handle_t(data_value), js_handle_t(error));
+  err = js_call_function(env, function, js_receiver_t(receiver), key, data_value, error);
   assert(err == 0);
 
   delete event;
@@ -2267,7 +2232,7 @@ bare_bluetooth_android_peripheral__on_notify(
 static void
 bare_bluetooth_android_peripheral__on_notify_state(
   js_env_t *env,
-  js_function_t<void, js_receiver_t, js_handle_t, std::string, bool, js_handle_t> function,
+  js_function_t<void, js_receiver_t, std::optional<js_external_t<bare_bluetooth_android_characteristic_handle_t>>, std::string, bool, std::optional<js_string_t>> function,
   bare_bluetooth_android_peripheral_t *context,
   bare_bluetooth_android_peripheral_notify_state_t *data
 ) {
@@ -2292,29 +2257,27 @@ bare_bluetooth_android_peripheral__on_notify_state(
   auto jenv = bare_bluetooth_android_jvm().get_env().value();
   auto *characteristic = bare_bluetooth_android_peripheral_find_characteristic_handle(jenv, peripheral, event->service_uuid, event->uuid, event->instance_id);
 
-  js_value_t *characteristic_value;
+  std::optional<js_external_t<bare_bluetooth_android_characteristic_handle_t>> characteristic_value;
 
   if (characteristic) {
     js_external_t<bare_bluetooth_android_characteristic_handle_t> ext;
     err = js_create_external<bare_bluetooth_android__on_release<bare_bluetooth_android_characteristic_handle_t>>(env, characteristic, ext);
     assert(err == 0);
-    characteristic_value = static_cast<js_value_t *>(ext);
+    characteristic_value = ext;
   } else {
-    err = js_get_null(env, &characteristic_value);
-    assert(err == 0);
     if (event->error.empty()) event->error = "Characteristic not found in cache";
   }
 
-  js_value_t *error;
+  std::optional<js_string_t> error;
 
   if (!event->error.empty()) {
-    error = js_marshall_untyped_value(env, event->error);
-  } else {
-    err = js_get_null(env, &error);
+    js_string_t string;
+    err = js_create_string(env, event->error.c_str(), string);
     assert(err == 0);
+    error = string;
   }
 
-  err = js_call_function(env, function, js_receiver_t(receiver), js_handle_t(characteristic_value), event->uuid, event->is_notifying, js_handle_t(error));
+  err = js_call_function(env, function, js_receiver_t(receiver), characteristic_value, event->uuid, event->is_notifying, error);
   assert(err == 0);
 
   delete event;
@@ -2343,33 +2306,26 @@ bare_bluetooth_android_peripheral_emit_channel_open(
 
   js_receiver_t receiver(receiver_value);
 
-  js_function_t<void, js_receiver_t, js_handle_t, js_handle_t, uint32_t> function;
+  js_function_t<void, js_receiver_t, std::optional<js_external_t<bare_bluetooth_android_socket_handle_t>>, std::optional<js_string_t>, uint32_t> function;
   err = js_get_reference_value(env, peripheral->on_channel_open, function);
   assert(err == 0);
 
-  js_handle_t channel_arg;
+  std::optional<js_external_t<bare_bluetooth_android_socket_handle_t>> channel_arg;
 
   if (channel) {
     js_external_t<bare_bluetooth_android_socket_handle_t> ext;
     err = js_create_external<bare_bluetooth_android__on_release<bare_bluetooth_android_socket_handle_t>>(env, channel, ext);
     assert(err == 0);
-    channel_arg = js_handle_t(static_cast<js_value_t *>(ext));
-  } else {
-    js_value_t *null;
-    err = js_get_null(env, &null);
-    assert(err == 0);
-    channel_arg = js_handle_t(null);
+    channel_arg = ext;
   }
 
-  js_handle_t error_arg;
+  std::optional<js_string_t> error_arg;
 
   if (!error.empty()) {
-    error_arg = js_handle_t(js_marshall_untyped_value(env, error));
-  } else {
-    js_value_t *null;
-    err = js_get_null(env, &null);
+    js_string_t string;
+    err = js_create_string(env, error.c_str(), string);
     assert(err == 0);
-    error_arg = js_handle_t(null);
+    error_arg = string;
   }
 
   err = js_call_function(env, function, receiver, channel_arg, error_arg, psm);
@@ -2382,7 +2338,7 @@ bare_bluetooth_android_peripheral_emit_channel_open(
 static void
 bare_bluetooth_android_peripheral__on_mtu_changed(
   js_env_t *env,
-  js_function_t<void, js_receiver_t, int32_t, js_handle_t> function,
+  js_function_t<void, js_receiver_t, int32_t, std::optional<js_string_t>> function,
   bare_bluetooth_android_peripheral_t *context,
   bare_bluetooth_android_peripheral_mtu_changed_t *data
 ) {
@@ -2404,16 +2360,16 @@ bare_bluetooth_android_peripheral__on_mtu_changed(
   err = js_get_reference_value(env, peripheral->ctx, &receiver);
   assert(err == 0);
 
-  js_value_t *error;
+  std::optional<js_string_t> error;
 
   if (!event->error.empty()) {
-    error = js_marshall_untyped_value(env, event->error);
-  } else {
-    err = js_get_null(env, &error);
+    js_string_t string;
+    err = js_create_string(env, event->error.c_str(), string);
     assert(err == 0);
+    error = string;
   }
 
-  err = js_call_function(env, function, js_receiver_t(receiver), event->mtu, js_handle_t(error));
+  err = js_call_function(env, function, js_receiver_t(receiver), event->mtu, error);
   assert(err == 0);
 
   delete event;
@@ -2440,14 +2396,14 @@ bare_bluetooth_android_peripheral_init(
   js_env_t *env,
   bare_bluetooth_android_gatt_handle_t *gatt_handle,
   js_object_t ctx,
-  js_function_t<void, js_receiver_t, uint32_t, js_handle_t> on_services_discover,
-  js_function_t<void, js_receiver_t, js_handle_t, uint32_t, js_handle_t> on_characteristics_discover,
-  js_function_t<void, js_receiver_t, js_handle_t, std::string, js_handle_t, js_handle_t> on_read,
-  js_function_t<void, js_receiver_t, js_handle_t, std::string, js_handle_t> on_write,
-  js_function_t<void, js_receiver_t, std::string, js_handle_t, js_handle_t> on_notify,
-  js_function_t<void, js_receiver_t, js_handle_t, std::string, bool, js_handle_t> on_notify_state,
-  js_function_t<void, js_receiver_t, js_handle_t, js_handle_t, uint32_t> on_channel_open,
-  js_function_t<void, js_receiver_t, int32_t, js_handle_t> on_mtu_changed
+  js_function_t<void, js_receiver_t, uint32_t, std::optional<js_string_t>> on_services_discover,
+  js_function_t<void, js_receiver_t, std::optional<js_external_t<bare_bluetooth_android_service_handle_t>>, uint32_t, std::optional<js_string_t>> on_characteristics_discover,
+  js_function_t<void, js_receiver_t, std::optional<js_external_t<bare_bluetooth_android_characteristic_handle_t>>, std::string, js_typedarray_t<>, std::optional<js_string_t>> on_read,
+  js_function_t<void, js_receiver_t, std::optional<js_external_t<bare_bluetooth_android_characteristic_handle_t>>, std::string, std::optional<js_string_t>> on_write,
+  js_function_t<void, js_receiver_t, std::string, js_typedarray_t<>, std::optional<js_string_t>> on_notify,
+  js_function_t<void, js_receiver_t, std::optional<js_external_t<bare_bluetooth_android_characteristic_handle_t>>, std::string, bool, std::optional<js_string_t>> on_notify_state,
+  js_function_t<void, js_receiver_t, std::optional<js_external_t<bare_bluetooth_android_socket_handle_t>>, std::optional<js_string_t>, uint32_t> on_channel_open,
+  js_function_t<void, js_receiver_t, int32_t, std::optional<js_string_t>> on_mtu_changed
 ) {
   int err;
 
@@ -3352,7 +3308,7 @@ bare_bluetooth_android_server__on_state_change(
 static void
 bare_bluetooth_android_server__on_add_service(
   js_env_t *env,
-  js_function_t<void, js_receiver_t, std::string, js_handle_t> function,
+  js_function_t<void, js_receiver_t, std::string, std::optional<js_string_t>> function,
   bare_bluetooth_android_server_t *context,
   bare_bluetooth_android_server_add_service_t *data
 ) {
@@ -3376,16 +3332,16 @@ bare_bluetooth_android_server__on_add_service(
   err = js_get_reference_value(env, server->ctx, &receiver);
   assert(err == 0);
 
-  js_value_t *error;
+  std::optional<js_string_t> error;
 
   if (!event->error.empty()) {
-    error = js_marshall_untyped_value(env, event->error);
-  } else {
-    err = js_get_null(env, &error);
+    js_string_t string;
+    err = js_create_string(env, event->error.c_str(), string);
     assert(err == 0);
+    error = string;
   }
 
-  err = js_call_function(env, function, js_receiver_t(receiver), event->uuid, js_handle_t(error));
+  err = js_call_function(env, function, js_receiver_t(receiver), event->uuid, error);
   assert(err == 0);
 
   delete event;
@@ -3412,7 +3368,7 @@ bare_bluetooth_android_server_create_device_handle(
 static void
 bare_bluetooth_android_server__on_read_request(
   js_env_t *env,
-  js_function_t<void, js_receiver_t, js_handle_t, int32_t, std::string, int32_t> function,
+  js_function_t<void, js_receiver_t, js_external_t<bare_bluetooth_android_device_handle_t>, int32_t, std::string, int32_t> function,
   bare_bluetooth_android_server_t *context,
   bare_bluetooth_android_server_read_request_t *data
 ) {
@@ -3443,7 +3399,7 @@ bare_bluetooth_android_server__on_read_request(
   err = js_create_external<bare_bluetooth_android__on_release<bare_bluetooth_android_device_handle_t>>(env, device, ext);
   assert(err == 0);
 
-  err = js_call_function(env, function, js_receiver_t(receiver), js_handle_t(static_cast<js_value_t *>(ext)), event->request_id, event->characteristic_uuid, event->offset);
+  err = js_call_function(env, function, js_receiver_t(receiver), ext, event->request_id, event->characteristic_uuid, event->offset);
   assert(err == 0);
 
   delete event;
@@ -3455,7 +3411,7 @@ bare_bluetooth_android_server__on_read_request(
 static void
 bare_bluetooth_android_server__on_write_request(
   js_env_t *env,
-  js_function_t<void, js_receiver_t, js_handle_t, int32_t, std::string, int32_t, js_handle_t, bool> function,
+  js_function_t<void, js_receiver_t, js_external_t<bare_bluetooth_android_device_handle_t>, int32_t, std::string, int32_t, js_typedarray_t<>, bool> function,
   bare_bluetooth_android_server_t *context,
   bare_bluetooth_android_server_write_request_t *data
 ) {
@@ -3486,20 +3442,11 @@ bare_bluetooth_android_server__on_write_request(
   err = js_create_external<bare_bluetooth_android__on_release<bare_bluetooth_android_device_handle_t>>(env, device, ext);
   assert(err == 0);
 
-  js_value_t *data_value;
+  js_typedarray_t<> data_value;
+  err = js_create_typedarray(env, event->data.data(), event->data.size(), data_value);
+  assert(err == 0);
 
-  if (!event->data.empty()) {
-    js_typedarray_t<> view;
-    err = js_create_typedarray(env, event->data, view);
-    assert(err == 0);
-
-    data_value = static_cast<js_value_t *>(view);
-  } else {
-    err = js_get_null(env, &data_value);
-    assert(err == 0);
-  }
-
-  err = js_call_function(env, function, js_receiver_t(receiver), js_handle_t(static_cast<js_value_t *>(ext)), event->request_id, event->characteristic_uuid, event->offset, js_handle_t(data_value), event->response_needed);
+  err = js_call_function(env, function, js_receiver_t(receiver), ext, event->request_id, event->characteristic_uuid, event->offset, data_value, event->response_needed);
   assert(err == 0);
 
   delete event;
@@ -3659,7 +3606,7 @@ bare_bluetooth_android_server__on_notify_sent(
 static void
 bare_bluetooth_android_server__on_channel_publish(
   js_env_t *env,
-  js_function_t<void, js_receiver_t, uint32_t, js_handle_t> function,
+  js_function_t<void, js_receiver_t, uint32_t, std::optional<js_string_t>> function,
   bare_bluetooth_android_server_t *context,
   bare_bluetooth_android_server_channel_publish_t *data
 ) {
@@ -3683,16 +3630,16 @@ bare_bluetooth_android_server__on_channel_publish(
   err = js_get_reference_value(env, server->ctx, &receiver);
   assert(err == 0);
 
-  js_value_t *error;
+  std::optional<js_string_t> error;
 
   if (!event->error.empty()) {
-    error = js_marshall_untyped_value(env, event->error);
-  } else {
-    err = js_get_null(env, &error);
+    js_string_t string;
+    err = js_create_string(env, event->error.c_str(), string);
     assert(err == 0);
+    error = string;
   }
 
-  err = js_call_function(env, function, js_receiver_t(receiver), static_cast<uint32_t>(event->psm), js_handle_t(error));
+  err = js_call_function(env, function, js_receiver_t(receiver), static_cast<uint32_t>(event->psm), error);
   assert(err == 0);
 
   delete event;
@@ -3704,7 +3651,7 @@ bare_bluetooth_android_server__on_channel_publish(
 static void
 bare_bluetooth_android_server__on_channel_open(
   js_env_t *env,
-  js_function_t<void, js_receiver_t, js_handle_t, js_handle_t, uint32_t> function,
+  js_function_t<void, js_receiver_t, std::optional<js_external_t<bare_bluetooth_android_socket_handle_t>>, std::optional<js_string_t>, uint32_t> function,
   bare_bluetooth_android_server_t *context,
   bare_bluetooth_android_server_channel_open_t *data
 ) {
@@ -3758,28 +3705,25 @@ bare_bluetooth_android_server__on_channel_open(
     }
   }
 
-  js_value_t *channel_value;
+  std::optional<js_external_t<bare_bluetooth_android_socket_handle_t>> channel_value;
 
   if (channel) {
     js_external_t<bare_bluetooth_android_socket_handle_t> ext;
     err = js_create_external<bare_bluetooth_android__on_release<bare_bluetooth_android_socket_handle_t>>(env, channel, ext);
     assert(err == 0);
-    channel_value = static_cast<js_value_t *>(ext);
-  } else {
-    err = js_get_null(env, &channel_value);
-    assert(err == 0);
+    channel_value = ext;
   }
 
-  js_value_t *error;
+  std::optional<js_string_t> error;
 
   if (!event->error.empty()) {
-    error = js_marshall_untyped_value(env, event->error);
-  } else {
-    err = js_get_null(env, &error);
+    js_string_t string;
+    err = js_create_string(env, event->error.c_str(), string);
     assert(err == 0);
+    error = string;
   }
 
-  err = js_call_function(env, function, js_receiver_t(receiver), js_handle_t(channel_value), js_handle_t(error), static_cast<uint32_t>(event->psm));
+  err = js_call_function(env, function, js_receiver_t(receiver), channel_value, error, static_cast<uint32_t>(event->psm));
   assert(err == 0);
 
   delete event;
@@ -3913,14 +3857,14 @@ bare_bluetooth_android_server_init(
   js_env_t *env,
   js_object_t ctx,
   js_function_t<void, js_receiver_t, int32_t> on_state_change,
-  js_function_t<void, js_receiver_t, std::string, js_handle_t> on_add_service,
-  js_function_t<void, js_receiver_t, js_handle_t, int32_t, std::string, int32_t> on_read_request,
-  js_function_t<void, js_receiver_t, js_handle_t, int32_t, std::string, int32_t, js_handle_t, bool> on_write_request,
+  js_function_t<void, js_receiver_t, std::string, std::optional<js_string_t>> on_add_service,
+  js_function_t<void, js_receiver_t, js_external_t<bare_bluetooth_android_device_handle_t>, int32_t, std::string, int32_t> on_read_request,
+  js_function_t<void, js_receiver_t, js_external_t<bare_bluetooth_android_device_handle_t>, int32_t, std::string, int32_t, js_typedarray_t<>, bool> on_write_request,
   js_function_t<void, js_receiver_t, std::string, std::string> on_subscribe,
   js_function_t<void, js_receiver_t, std::string, std::string> on_unsubscribe,
   js_function_t<void, js_receiver_t, int32_t, std::string> on_advertise_error,
-  js_function_t<void, js_receiver_t, uint32_t, js_handle_t> on_channel_publish,
-  js_function_t<void, js_receiver_t, js_handle_t, js_handle_t, uint32_t> on_channel_open,
+  js_function_t<void, js_receiver_t, uint32_t, std::optional<js_string_t>> on_channel_publish,
+  js_function_t<void, js_receiver_t, std::optional<js_external_t<bare_bluetooth_android_socket_handle_t>>, std::optional<js_string_t>, uint32_t> on_channel_open,
   js_function_t<void, js_receiver_t, std::string, int32_t> on_notify_sent,
   js_function_t<void, js_receiver_t, std::string, int32_t> on_connection_state
 ) {
