@@ -30,7 +30,7 @@ export interface WriteRequest {
   handle: unknown
   requestId: number
   characteristicUuid: string
-  data: Uint8Array
+  data: Uint8Array | undefined
   offset: number
   responseNeeded: boolean
 }
