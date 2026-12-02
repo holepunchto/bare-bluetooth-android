@@ -366,10 +366,10 @@ test('scan with a malformed service UUID throws', { skip: isCI }, (t) => {
   const central = new Central()
   t.teardown(() => central.destroy())
 
-  t.exception(() => central.startScan(['not-a-uuid']), /IllegalArgumentException/)
+  t.exception.all(() => central.startScan(['not-a-uuid']), /uuid must be a 128-bit UUID string/)
 })
 
-test('a malformed service UUID leaves the binding usable', { skip: isCI }, (t) => {
+test('a malformed service UUID leaves the central usable', { skip: isCI }, (t) => {
   const central = new Central()
   t.teardown(() => central.destroy())
 
@@ -378,7 +378,36 @@ test('a malformed service UUID leaves the binding usable', { skip: isCI }, (t) =
   } catch {}
 
   // exception cleared
-  t.exception(() => central.startScan(['still-not-a-uuid']), /IllegalArgumentException/)
+  t.exception.all(
+    () => central.startScan(['still-not-a-uuid']),
+    /uuid must be a 128-bit UUID string/
+  )
+})
+
+test('methods throw after destroy', { skip: isCI }, (t) => {
+  const central = new Central()
+
+  central.destroy()
+
+  t.exception(() => central.startScan(), /DESTROYED: Central is destroyed/)
+  t.exception(() => central.stopScan(), /DESTROYED/)
+  t.exception(() => central.getBondedDevices(), /DESTROYED/)
+  t.execution(() => central.destroy())
+})
+
+test('argument checks run before the destroyed guard', { skip: isCI }, (t) => {
+  const central = new Central()
+
+  t.exception.all(() => central.startScan('nope'), /serviceUUIDs must be an array/)
+  t.exception.all(() => central.startScan(['not-a-uuid']), /uuid must be a 128-bit/)
+  t.exception.all(() => central.startScan([], 'nope'), /opts must be an object/)
+  t.exception.all(() => central.startScan([], { scanMode: 3 }), /scanMode must be from -1 to 2/)
+  t.exception.all(
+    () => central.startScan([], { callbackType: 0 }),
+    /callbackType must be from 1 to 7/
+  )
+
+  central.destroy()
 })
 
 test('scan with the radio off throws', { skip: isCI }, async (t) => {

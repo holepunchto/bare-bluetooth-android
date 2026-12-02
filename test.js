@@ -1,5 +1,7 @@
 require('./test/scan-result')
 require('./test/characteristic')
+require('./test/check')
+require('./test/service')
 require('./test/central')
 require('./test/l2cap')
 require('./test/peripheral')
