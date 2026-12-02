@@ -1131,13 +1131,13 @@ bare_bluetooth_android_central__on_discover(
   js_handle_t name;
 
   if (!event->name.empty()) {
-    js_value_t *value;
-    err = js__marshall_untyped_values<js_type_options_t{}>(env, &value, event->name);
+    js_string_t string;
+    err = js_create_string(env, event->name.c_str(), string);
     assert(err == 0);
-    name = js_handle_t(value);
+    name = js_handle_t(string);
   } else {
-    js_value_t *null;
-    err = js_get_null(env, &null);
+    js_object_t null;
+    err = js_get_null(env, null);
     assert(err == 0);
     name = js_handle_t(null);
   }
@@ -1271,17 +1271,21 @@ bare_bluetooth_android_central__on_disconnect(
   err = js_get_reference_value(env, central->ctx, &receiver);
   assert(err == 0);
 
-  js_value_t *error;
+  js_handle_t error;
 
   if (!event->error.empty()) {
-    err = js__marshall_untyped_values<js_type_options_t{}>(env, &error, event->error);
+    js_string_t string;
+    err = js_create_string(env, event->error.c_str(), string);
     assert(err == 0);
+    error = js_handle_t(string);
   } else {
-    err = js_get_null(env, &error);
+    js_object_t null;
+    err = js_get_null(env, null);
     assert(err == 0);
+    error = js_handle_t(null);
   }
 
-  err = js_call_function(env, function, js_receiver_t(receiver), event->address, js_handle_t(error));
+  err = js_call_function(env, function, js_receiver_t(receiver), event->address, error);
   assert(err == 0);
 
   delete event;
@@ -1977,17 +1981,21 @@ bare_bluetooth_android_peripheral__on_services_discover(
     event->count = static_cast<uint32_t>(service_count);
   }
 
-  js_value_t *error;
+  js_handle_t error;
 
   if (!event->error.empty()) {
-    err = js__marshall_untyped_values<js_type_options_t{}>(env, &error, event->error);
+    js_string_t string;
+    err = js_create_string(env, event->error.c_str(), string);
     assert(err == 0);
+    error = js_handle_t(string);
   } else {
-    err = js_get_null(env, &error);
+    js_object_t null;
+    err = js_get_null(env, null);
     assert(err == 0);
+    error = js_handle_t(null);
   }
 
-  err = js_call_function(env, function, js_receiver_t(receiver), event->count, js_handle_t(error));
+  err = js_call_function(env, function, js_receiver_t(receiver), event->count, error);
   assert(err == 0);
 
   delete event;
@@ -2038,17 +2046,21 @@ bare_bluetooth_android_peripheral__on_characteristics_discover(
     assert(err == 0);
   }
 
-  js_value_t *error;
+  js_handle_t error;
 
   if (!event->error.empty()) {
-    err = js__marshall_untyped_values<js_type_options_t{}>(env, &error, event->error);
+    js_string_t string;
+    err = js_create_string(env, event->error.c_str(), string);
     assert(err == 0);
+    error = js_handle_t(string);
   } else {
-    err = js_get_null(env, &error);
+    js_object_t null;
+    err = js_get_null(env, null);
     assert(err == 0);
+    error = js_handle_t(null);
   }
 
-  err = js_call_function(env, function, js_receiver_t(receiver), js_handle_t(service_value), event->count, js_handle_t(error));
+  err = js_call_function(env, function, js_receiver_t(receiver), js_handle_t(service_value), event->count, error);
   assert(err == 0);
 
   delete event;
@@ -2137,17 +2149,21 @@ bare_bluetooth_android_peripheral__on_read(
     assert(err == 0);
   }
 
-  js_value_t *error;
+  js_handle_t error;
 
   if (!event->error.empty()) {
-    err = js__marshall_untyped_values<js_type_options_t{}>(env, &error, event->error);
+    js_string_t string;
+    err = js_create_string(env, event->error.c_str(), string);
     assert(err == 0);
+    error = js_handle_t(string);
   } else {
-    err = js_get_null(env, &error);
+    js_object_t null;
+    err = js_get_null(env, null);
     assert(err == 0);
+    error = js_handle_t(null);
   }
 
-  err = js_call_function(env, function, js_receiver_t(receiver), js_handle_t(characteristic_value), event->uuid, js_handle_t(data_value), js_handle_t(error));
+  err = js_call_function(env, function, js_receiver_t(receiver), js_handle_t(characteristic_value), event->uuid, js_handle_t(data_value), error);
   assert(err == 0);
 
   delete event;
@@ -2197,17 +2213,21 @@ bare_bluetooth_android_peripheral__on_write(
     if (event->error.empty()) event->error = "Characteristic not found in cache";
   }
 
-  js_value_t *error;
+  js_handle_t error;
 
   if (!event->error.empty()) {
-    err = js__marshall_untyped_values<js_type_options_t{}>(env, &error, event->error);
+    js_string_t string;
+    err = js_create_string(env, event->error.c_str(), string);
     assert(err == 0);
+    error = js_handle_t(string);
   } else {
-    err = js_get_null(env, &error);
+    js_object_t null;
+    err = js_get_null(env, null);
     assert(err == 0);
+    error = js_handle_t(null);
   }
 
-  err = js_call_function(env, function, js_receiver_t(receiver), js_handle_t(characteristic_value), event->uuid, js_handle_t(error));
+  err = js_call_function(env, function, js_receiver_t(receiver), js_handle_t(characteristic_value), event->uuid, error);
   assert(err == 0);
 
   delete event;
@@ -2256,17 +2276,21 @@ bare_bluetooth_android_peripheral__on_notify(
     assert(err == 0);
   }
 
-  js_value_t *error;
+  js_handle_t error;
 
   if (!event->error.empty()) {
-    err = js__marshall_untyped_values<js_type_options_t{}>(env, &error, event->error);
+    js_string_t string;
+    err = js_create_string(env, event->error.c_str(), string);
     assert(err == 0);
+    error = js_handle_t(string);
   } else {
-    err = js_get_null(env, &error);
+    js_object_t null;
+    err = js_get_null(env, null);
     assert(err == 0);
+    error = js_handle_t(null);
   }
 
-  err = js_call_function(env, function, js_receiver_t(receiver), key, js_handle_t(data_value), js_handle_t(error));
+  err = js_call_function(env, function, js_receiver_t(receiver), key, js_handle_t(data_value), error);
   assert(err == 0);
 
   delete event;
@@ -2316,17 +2340,21 @@ bare_bluetooth_android_peripheral__on_notify_state(
     if (event->error.empty()) event->error = "Characteristic not found in cache";
   }
 
-  js_value_t *error;
+  js_handle_t error;
 
   if (!event->error.empty()) {
-    err = js__marshall_untyped_values<js_type_options_t{}>(env, &error, event->error);
+    js_string_t string;
+    err = js_create_string(env, event->error.c_str(), string);
     assert(err == 0);
+    error = js_handle_t(string);
   } else {
-    err = js_get_null(env, &error);
+    js_object_t null;
+    err = js_get_null(env, null);
     assert(err == 0);
+    error = js_handle_t(null);
   }
 
-  err = js_call_function(env, function, js_receiver_t(receiver), js_handle_t(characteristic_value), event->uuid, event->is_notifying, js_handle_t(error));
+  err = js_call_function(env, function, js_receiver_t(receiver), js_handle_t(characteristic_value), event->uuid, event->is_notifying, error);
   assert(err == 0);
 
   delete event;
@@ -2376,13 +2404,13 @@ bare_bluetooth_android_peripheral_emit_channel_open(
   js_handle_t error_arg;
 
   if (!error.empty()) {
-    js_value_t *value;
-    err = js__marshall_untyped_values<js_type_options_t{}>(env, &value, error);
+    js_string_t string;
+    err = js_create_string(env, error.c_str(), string);
     assert(err == 0);
-    error_arg = js_handle_t(value);
+    error_arg = js_handle_t(string);
   } else {
-    js_value_t *null;
-    err = js_get_null(env, &null);
+    js_object_t null;
+    err = js_get_null(env, null);
     assert(err == 0);
     error_arg = js_handle_t(null);
   }
@@ -2419,17 +2447,21 @@ bare_bluetooth_android_peripheral__on_mtu_changed(
   err = js_get_reference_value(env, peripheral->ctx, &receiver);
   assert(err == 0);
 
-  js_value_t *error;
+  js_handle_t error;
 
   if (!event->error.empty()) {
-    err = js__marshall_untyped_values<js_type_options_t{}>(env, &error, event->error);
+    js_string_t string;
+    err = js_create_string(env, event->error.c_str(), string);
     assert(err == 0);
+    error = js_handle_t(string);
   } else {
-    err = js_get_null(env, &error);
+    js_object_t null;
+    err = js_get_null(env, null);
     assert(err == 0);
+    error = js_handle_t(null);
   }
 
-  err = js_call_function(env, function, js_receiver_t(receiver), event->mtu, js_handle_t(error));
+  err = js_call_function(env, function, js_receiver_t(receiver), event->mtu, error);
   assert(err == 0);
 
   delete event;
@@ -3392,17 +3424,21 @@ bare_bluetooth_android_server__on_add_service(
   err = js_get_reference_value(env, server->ctx, &receiver);
   assert(err == 0);
 
-  js_value_t *error;
+  js_handle_t error;
 
   if (!event->error.empty()) {
-    err = js__marshall_untyped_values<js_type_options_t{}>(env, &error, event->error);
+    js_string_t string;
+    err = js_create_string(env, event->error.c_str(), string);
     assert(err == 0);
+    error = js_handle_t(string);
   } else {
-    err = js_get_null(env, &error);
+    js_object_t null;
+    err = js_get_null(env, null);
     assert(err == 0);
+    error = js_handle_t(null);
   }
 
-  err = js_call_function(env, function, js_receiver_t(receiver), event->uuid, js_handle_t(error));
+  err = js_call_function(env, function, js_receiver_t(receiver), event->uuid, error);
   assert(err == 0);
 
   delete event;
@@ -3700,17 +3736,21 @@ bare_bluetooth_android_server__on_channel_publish(
   err = js_get_reference_value(env, server->ctx, &receiver);
   assert(err == 0);
 
-  js_value_t *error;
+  js_handle_t error;
 
   if (!event->error.empty()) {
-    err = js__marshall_untyped_values<js_type_options_t{}>(env, &error, event->error);
+    js_string_t string;
+    err = js_create_string(env, event->error.c_str(), string);
     assert(err == 0);
+    error = js_handle_t(string);
   } else {
-    err = js_get_null(env, &error);
+    js_object_t null;
+    err = js_get_null(env, null);
     assert(err == 0);
+    error = js_handle_t(null);
   }
 
-  err = js_call_function(env, function, js_receiver_t(receiver), static_cast<uint32_t>(event->psm), js_handle_t(error));
+  err = js_call_function(env, function, js_receiver_t(receiver), static_cast<uint32_t>(event->psm), error);
   assert(err == 0);
 
   delete event;
@@ -3788,17 +3828,21 @@ bare_bluetooth_android_server__on_channel_open(
     assert(err == 0);
   }
 
-  js_value_t *error;
+  js_handle_t error;
 
   if (!event->error.empty()) {
-    err = js__marshall_untyped_values<js_type_options_t{}>(env, &error, event->error);
+    js_string_t string;
+    err = js_create_string(env, event->error.c_str(), string);
     assert(err == 0);
+    error = js_handle_t(string);
   } else {
-    err = js_get_null(env, &error);
+    js_object_t null;
+    err = js_get_null(env, null);
     assert(err == 0);
+    error = js_handle_t(null);
   }
 
-  err = js_call_function(env, function, js_receiver_t(receiver), js_handle_t(channel_value), js_handle_t(error), static_cast<uint32_t>(event->psm));
+  err = js_call_function(env, function, js_receiver_t(receiver), js_handle_t(channel_value), error, static_cast<uint32_t>(event->psm));
   assert(err == 0);
 
   delete event;
