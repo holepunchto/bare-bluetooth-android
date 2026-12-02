@@ -3380,7 +3380,7 @@ bare_bluetooth_android_server_create_device_handle(
 static void
 bare_bluetooth_android_server__on_read_request(
   js_env_t *env,
-  js_function_t<void, js_receiver_t, js_handle_t, int32_t, std::string, int32_t> function,
+  js_function_t<void, js_receiver_t, js_external_t<bare_bluetooth_android_device_handle_t>, int32_t, std::string, int32_t> function,
   bare_bluetooth_android_server_t *context,
   bare_bluetooth_android_server_read_request_t *data
 ) {
@@ -3411,7 +3411,7 @@ bare_bluetooth_android_server__on_read_request(
   err = js_create_external<bare_bluetooth_android__on_release<bare_bluetooth_android_device_handle_t>>(env, device, ext);
   assert(err == 0);
 
-  err = js_call_function(env, function, js_receiver_t(receiver), js_handle_t(ext), event->request_id, event->characteristic_uuid, event->offset);
+  err = js_call_function(env, function, js_receiver_t(receiver), ext, event->request_id, event->characteristic_uuid, event->offset);
   assert(err == 0);
 
   delete event;
@@ -3423,7 +3423,7 @@ bare_bluetooth_android_server__on_read_request(
 static void
 bare_bluetooth_android_server__on_write_request(
   js_env_t *env,
-  js_function_t<void, js_receiver_t, js_handle_t, int32_t, std::string, int32_t, std::optional<js_typedarray_t<>>, bool> function,
+  js_function_t<void, js_receiver_t, js_external_t<bare_bluetooth_android_device_handle_t>, int32_t, std::string, int32_t, std::optional<js_typedarray_t<>>, bool> function,
   bare_bluetooth_android_server_t *context,
   bare_bluetooth_android_server_write_request_t *data
 ) {
@@ -3464,7 +3464,7 @@ bare_bluetooth_android_server__on_write_request(
     data_value = view;
   }
 
-  err = js_call_function(env, function, js_receiver_t(receiver), js_handle_t(ext), event->request_id, event->characteristic_uuid, event->offset, data_value, event->response_needed);
+  err = js_call_function(env, function, js_receiver_t(receiver), ext, event->request_id, event->characteristic_uuid, event->offset, data_value, event->response_needed);
   assert(err == 0);
 
   delete event;
@@ -3876,8 +3876,8 @@ bare_bluetooth_android_server_init(
   js_object_t ctx,
   js_function_t<void, js_receiver_t, int32_t> on_state_change,
   js_function_t<void, js_receiver_t, std::string, std::optional<js_string_t>> on_add_service,
-  js_function_t<void, js_receiver_t, js_handle_t, int32_t, std::string, int32_t> on_read_request,
-  js_function_t<void, js_receiver_t, js_handle_t, int32_t, std::string, int32_t, std::optional<js_typedarray_t<>>, bool> on_write_request,
+  js_function_t<void, js_receiver_t, js_external_t<bare_bluetooth_android_device_handle_t>, int32_t, std::string, int32_t> on_read_request,
+  js_function_t<void, js_receiver_t, js_external_t<bare_bluetooth_android_device_handle_t>, int32_t, std::string, int32_t, std::optional<js_typedarray_t<>>, bool> on_write_request,
   js_function_t<void, js_receiver_t, std::string, std::string> on_subscribe,
   js_function_t<void, js_receiver_t, std::string, std::string> on_unsubscribe,
   js_function_t<void, js_receiver_t, int32_t, std::string> on_advertise_error,
