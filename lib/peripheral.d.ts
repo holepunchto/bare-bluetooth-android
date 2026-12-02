@@ -21,13 +21,13 @@ export interface PeripheralEventMap extends EventMap {
    * Emitted when a read completes, carrying the characteristic that was read, or `null` if it is
    * not recognised, and the bytes returned.
    */
-  read: [characteristic: Characteristic | null, data: Uint8Array | undefined]
+  read: [characteristic: Characteristic | null, data: Uint8Array]
   /**
    * Emitted when a write completes, carrying the characteristic that was written, or `null` if it
    * is not recognised.
    */
   write: [characteristic: Characteristic | null]
-  notify: [characteristic: Characteristic | null, data: Uint8Array | undefined]
+  notify: [characteristic: Characteristic | null, data: Uint8Array]
   notifyState: [characteristic: Characteristic | null, isNotifying: boolean]
   channelOpen: [channel: L2CAPChannel]
   mtuChanged: [mtu: number]
