@@ -399,7 +399,7 @@ struct bare_bluetooth_android_peripheral_t {
   js_threadsafe_function_t *tsfn_notify;
   js_threadsafe_function_t *tsfn_notify_state;
   js_threadsafe_function_t *tsfn_mtu_changed;
-  js_persistent_t<js_function_t<void, js_receiver_t, js_handle_t, std::optional<js_string_t>, uint32_t>> on_channel_open;
+  js_persistent_t<js_function_t<void, js_receiver_t, std::optional<js_external_t<bare_bluetooth_android_socket_handle_t>>, std::optional<js_string_t>, uint32_t>> on_channel_open;
 
   java_global_ref_t<j_bluetooth_gatt_t> gatt;
   java_global_ref_t<j_bluetooth_device_t> device;
@@ -2318,22 +2318,17 @@ bare_bluetooth_android_peripheral_emit_channel_open(
 
   js_receiver_t receiver(receiver_value);
 
-  js_function_t<void, js_receiver_t, js_handle_t, std::optional<js_string_t>, uint32_t> function;
+  js_function_t<void, js_receiver_t, std::optional<js_external_t<bare_bluetooth_android_socket_handle_t>>, std::optional<js_string_t>, uint32_t> function;
   err = js_get_reference_value(env, peripheral->on_channel_open, function);
   assert(err == 0);
 
-  js_handle_t channel_arg;
+  std::optional<js_external_t<bare_bluetooth_android_socket_handle_t>> channel_arg;
 
   if (channel) {
     js_external_t<bare_bluetooth_android_socket_handle_t> ext;
     err = js_create_external<bare_bluetooth_android__on_release<bare_bluetooth_android_socket_handle_t>>(env, channel, ext);
     assert(err == 0);
     channel_arg = ext;
-  } else {
-    js_value_t *null;
-    err = js_get_null(env, &null);
-    assert(err == 0);
-    channel_arg = js_handle_t(null);
   }
 
   std::optional<js_string_t> error_arg;
@@ -2419,7 +2414,7 @@ bare_bluetooth_android_peripheral_init(
   js_function_t<void, js_receiver_t, std::optional<js_external_t<bare_bluetooth_android_characteristic_handle_t>>, std::string, std::optional<js_string_t>> on_write,
   js_function_t<void, js_receiver_t, std::string, std::optional<js_typedarray_t<>>, std::optional<js_string_t>> on_notify,
   js_function_t<void, js_receiver_t, std::optional<js_external_t<bare_bluetooth_android_characteristic_handle_t>>, std::string, bool, std::optional<js_string_t>> on_notify_state,
-  js_function_t<void, js_receiver_t, js_handle_t, std::optional<js_string_t>, uint32_t> on_channel_open,
+  js_function_t<void, js_receiver_t, std::optional<js_external_t<bare_bluetooth_android_socket_handle_t>>, std::optional<js_string_t>, uint32_t> on_channel_open,
   js_function_t<void, js_receiver_t, int32_t, std::optional<js_string_t>> on_mtu_changed
 ) {
   int err;
