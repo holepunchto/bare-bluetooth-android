@@ -1104,7 +1104,7 @@ bare_bluetooth_android_central__on_state_change(
 static void
 bare_bluetooth_android_central__on_discover(
   js_env_t *env,
-  js_function_t<void, js_receiver_t, std::string, std::optional<js_string_t>, int32_t, js_handle_t> function,
+  js_function_t<void, js_receiver_t, std::string, std::optional<js_string_t>, int32_t, std::optional<js_object_t>> function,
   bare_bluetooth_android_central_t *context,
   bare_bluetooth_android_central_discover_t *data
 ) {
@@ -1137,22 +1137,12 @@ bare_bluetooth_android_central__on_discover(
     name = string;
   }
 
-  js_handle_t scan_record;
+  std::optional<js_object_t> scan_record;
 
-  if (!event->scan_record.present) {
-    js_value_t *null;
-    err = js_get_null(env, &null);
-    assert(err == 0);
-    scan_record = js_handle_t(null);
-  } else {
-    js_handle_t service_data;
+  if (event->scan_record.present) {
+    std::optional<js_object_t> service_data;
 
-    if (event->scan_record.service_data.empty()) {
-      js_object_t null;
-      err = js_get_null(env, null);
-      assert(err == 0);
-      service_data = js_handle_t(null);
-    } else {
+    if (!event->scan_record.service_data.empty()) {
       js_object_t object;
       err = js_create_object(env, object);
       assert(err == 0);
@@ -1166,7 +1156,7 @@ bare_bluetooth_android_central__on_discover(
         assert(err == 0);
       }
 
-      service_data = js_handle_t(object);
+      service_data = object;
     }
 
     js_object_t record;
@@ -1179,10 +1169,10 @@ bare_bluetooth_android_central__on_discover(
     err = js_set_property(env, record, "serviceUUIDs", event->scan_record.service_uuids);
     assert(err == 0);
 
-    scan_record = js_handle_t(record);
+    scan_record = record;
   }
 
-  js_function_t<void, js_receiver_t, std::string, std::optional<js_string_t>, int32_t, js_handle_t> callback(function);
+  js_function_t<void, js_receiver_t, std::string, std::optional<js_string_t>, int32_t, std::optional<js_object_t>> callback(function);
 
   err = js_call_function(
     env,
@@ -1398,7 +1388,7 @@ bare_bluetooth_android_central_init(
   js_env_t *env,
   js_object_t ctx,
   js_function_t<void, js_receiver_t, int32_t> on_state_change,
-  js_function_t<void, js_receiver_t, std::string, std::optional<js_string_t>, int32_t, js_handle_t> on_discover,
+  js_function_t<void, js_receiver_t, std::string, std::optional<js_string_t>, int32_t, std::optional<js_object_t>> on_discover,
   js_function_t<void, js_receiver_t, std::string> on_connect,
   js_function_t<void, js_receiver_t, std::string, std::optional<js_string_t>> on_disconnect,
   js_function_t<void, js_receiver_t, std::string, std::string> on_connect_fail,
