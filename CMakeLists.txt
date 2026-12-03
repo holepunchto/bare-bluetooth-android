@@ -8,7 +8,7 @@ project(bare_bluetooth_android C CXX)
 
 use_java()
 
-fetch_package("github:holepunchto/libjstl#37ceb9a")
+fetch_package("github:holepunchto/libjstl#d38e6bb")
 fetch_package("github:holepunchto/libjnitl#980b168")
 
 add_bare_module(bare_bluetooth_android)
