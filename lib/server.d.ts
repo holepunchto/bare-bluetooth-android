@@ -96,11 +96,20 @@ declare class Server extends EventEmitter<ServerEventMap> {
   /**
    * @param characteristic - The characteristic whose value changed.
    * @param data - The new value to send to subscribed clients.
-   * @param deviceAddress - The subscribed device to notify, from the `'subscribe'` event; omit to
-   * notify every subscribed device.
    * @returns Whether the notification was sent to subscribed clients successfully.
    */
-  updateValue(characteristic: Characteristic, data: Uint8Array, deviceAddress?: string): boolean
+  updateValue(characteristic: Characteristic, data: Uint8Array): boolean
+  /**
+   * @param deviceAddress - The device to notify, from the `'subscribe'` event.
+   * @param confirm - `true` to send an indication, `false` to send a notification.
+   * @returns Whether the notification was requested successfully.
+   */
+  notifyCharacteristicChanged(
+    deviceAddress: string,
+    characteristic: Characteristic,
+    confirm: boolean,
+    data: Uint8Array
+  ): boolean
   /**
    * @param opts - Options for the L2CAP channel to publish.
    */
