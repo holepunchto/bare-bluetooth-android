@@ -58,6 +58,10 @@ test('argument checks run before the destroyed guard', { skip: isCI }, (t) => {
   t.exception.all(() => server.publishChannel('nope'), /opts must be an object/)
   t.exception.all(() => server.publishChannel({ encrypted: 1 }), /encrypted must be a boolean/)
   t.exception.all(() => server.unpublishChannel('nope'), /psm must be an integer/)
+  t.exception.all(
+    () => server.updateValue({}, new Uint8Array(1), 1),
+    /deviceAddress must be a string/
+  )
 
   server.destroy()
 })

@@ -4163,7 +4163,8 @@ bare_bluetooth_android_server_update_value(
   js_env_t *env,
   bare_bluetooth_android_server_t *server,
   bare_bluetooth_android_characteristic_handle_t *char_handle,
-  js_typedarray_span_t<uint8_t> data
+  js_typedarray_span_t<uint8_t> data,
+  std::optional<std::string> device_address
 ) {
   auto jenv = bare_bluetooth_android_jvm().get_env().value();
   auto characteristic = j_bluetooth_gatt_characteristic_t(jenv, char_handle->handle);
@@ -4188,6 +4189,8 @@ bare_bluetooth_android_server_update_value(
     auto notify = gatt_server.get_class().get_method<bool(j_bluetooth_device_t, j_bluetooth_gatt_characteristic_t, bool)>("notifyCharacteristicChanged");
 
     for (const auto &addr : it->second) {
+      if (device_address && addr != *device_address) continue;
+
       if (server->connected_devices.find(addr) != server->connected_devices.end()) {
         auto adapter = j_bluetooth_adapter_t(jenv, server->adapter);
         auto get_remote_device = adapter.get_class().get_method<j_bluetooth_device_t(std::string)>("getRemoteDevice");
