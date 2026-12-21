@@ -4219,8 +4219,6 @@ bare_bluetooth_android_server_notify_characteristic_changed(
     bare_bluetooth_android_throw_error(env, "GATT server unavailable");
   }
 
-  auto gatt_server = j_bluetooth_gatt_server_t(jenv, server->gatt_server);
-
   auto byte_array = bare_bluetooth_android_make_byte_array(jenv, data.data(), data.size());
   auto set_value = characteristic.get_class().get_method<bool(java_array_t<unsigned char>)>("setValue");
   set_value(characteristic, byte_array);
@@ -4233,6 +4231,7 @@ bare_bluetooth_android_server_notify_characteristic_changed(
 
   if (bare_bluetooth_android_has_exception(jenv)) bare_bluetooth_android_throw(env, jenv);
 
+  auto gatt_server = j_bluetooth_gatt_server_t(jenv, server->gatt_server);
   auto notify = gatt_server.get_class().get_method<bool(j_bluetooth_device_t, j_bluetooth_gatt_characteristic_t, bool)>("notifyCharacteristicChanged");
   bool ok = notify(gatt_server, device, characteristic, confirm);
 
