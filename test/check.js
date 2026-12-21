@@ -5,6 +5,7 @@ const {
   checkBytes,
   checkInteger,
   checkRecord,
+  checkString,
   checkUuid
 } = require('../lib/check')
 
@@ -24,6 +25,14 @@ test('checkRecord accepts plain objects and rejects anything else', (t) => {
 
   for (const value of [undefined, null, [], 'opts', 42]) {
     t.exception.all(() => checkRecord(value, 'opts'), /opts must be an object/)
+  }
+})
+
+test('checkString accepts strings and rejects anything else', (t) => {
+  t.execution(() => checkString('', 'name'))
+
+  for (const value of [undefined, null, 0, [], {}]) {
+    t.exception.all(() => checkString(value, 'name'), /name must be a string/)
   }
 })
 

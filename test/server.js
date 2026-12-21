@@ -41,6 +41,10 @@ test('methods throw after destroy', { skip: isCI }, (t) => {
   t.exception(() => server.stopAdvertising(), /DESTROYED/)
   t.exception(() => server.publishChannel(), /DESTROYED/)
   t.exception(() => server.unpublishChannel(0x1001), /DESTROYED/)
+  t.exception(
+    () => server.notifyCharacteristicChanged('AA:BB:CC:DD:EE:FF', {}, false, new Uint8Array(1)),
+    /DESTROYED/
+  )
   t.execution(() => server.destroy())
 })
 
@@ -58,6 +62,18 @@ test('argument checks run before the destroyed guard', { skip: isCI }, (t) => {
   t.exception.all(() => server.publishChannel('nope'), /opts must be an object/)
   t.exception.all(() => server.publishChannel({ encrypted: 1 }), /encrypted must be a boolean/)
   t.exception.all(() => server.unpublishChannel('nope'), /psm must be an integer/)
+  t.exception.all(
+    () => server.notifyCharacteristicChanged(1, {}, false, new Uint8Array(1)),
+    /deviceAddress must be a string/
+  )
+  t.exception.all(
+    () => server.notifyCharacteristicChanged('AA:BB:CC:DD:EE:FF', {}, 1, new Uint8Array(1)),
+    /confirm must be a boolean/
+  )
+  t.exception.all(
+    () => server.notifyCharacteristicChanged('AA:BB:CC:DD:EE:FF', {}, false, 'nope'),
+    /data must be a Uint8Array/
+  )
 
   server.destroy()
 })
@@ -204,6 +220,29 @@ test('server multiple characteristics in one service', { skip: isCI }, async (t)
 
   t.absent(error, 'no error adding multi-characteristic service')
   t.is(uuid, serviceUuid.toLowerCase(), 'multi-characteristic service uuid matches')
+})
+
+test('notifyCharacteristicChanged', { skip: isCI }, async (t) => {
+  const server = new Server()
+  t.teardown(() => server.destroy())
+
+  if (!(await waitForOn(t, server))) return
+
+  server.open()
+
+  const characteristic = new Characteristic(CHAR_UUID, { notify: true })
+
+  server.addService(new Service(SERVICE_UUID, [characteristic]))
+
+  await new Promise((resolve) => server.once('serviceAdd', resolve))
+
+  const data = new Uint8Array([1])
+
+  t.is(server.notifyCharacteristicChanged('AA:BB:CC:DD:EE:FF', characteristic, false, data), false)
+  t.exception(
+    () => server.notifyCharacteristicChanged('nope', characteristic, false, data),
+    /nope is not a valid Bluetooth address/
+  )
 })
 
 test('add service with a malformed service UUID throws', { skip: isCI }, async (t) => {
