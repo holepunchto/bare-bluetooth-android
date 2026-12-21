@@ -38,6 +38,12 @@ public final class GattCallback extends android.bluetooth.BluetoothGattCallback 
 
   @Override
   public void
+  onCharacteristicRead(BluetoothGatt gatt, BluetoothGattCharacteristic characteristic, int status) {
+    nativeOnCharacteristicRead(peripheralId, gatt, characteristic, characteristic.getValue(), status);
+  }
+
+  @Override
+  public void
   onCharacteristicWrite(BluetoothGatt gatt, BluetoothGattCharacteristic characteristic, int status) {
     nativeOnCharacteristicWrite(peripheralId, gatt, characteristic, status);
   }
@@ -46,6 +52,12 @@ public final class GattCallback extends android.bluetooth.BluetoothGattCallback 
   public void
   onCharacteristicChanged(BluetoothGatt gatt, BluetoothGattCharacteristic characteristic, byte[] value) {
     nativeOnCharacteristicChanged(peripheralId, gatt, characteristic, value);
+  }
+
+  @Override
+  public void
+  onCharacteristicChanged(BluetoothGatt gatt, BluetoothGattCharacteristic characteristic) {
+    nativeOnCharacteristicChanged(peripheralId, gatt, characteristic, characteristic.getValue());
   }
 
   @Override
